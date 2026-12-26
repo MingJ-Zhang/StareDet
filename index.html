@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StareDet: A Foveated Mixture-of-Experts Architecture for Anti-UAV Detection of Tiny Targets</title>
+<meta name="description" content="Explore how StareDet preserves small UAV features and ranks candidate boxes. Inspect three benchmark scenes, the architecture and the draft results.">
+<meta name="theme-color" content="#f7f8ff">
+<link rel="icon" href="iris.svg">
+<link rel="preload" as="font" type="font/woff2" href="manrope.woff2" crossorigin>
+<style>
+@font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+:root{--ink:#171e40;--slate:#505b78;--indigo:#5245cc;--wash:#f5f6fe;--line:#dfe3f3;--blue:#394ba9;--sans:Manrope,Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--sans);font-weight:500;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid #726aff;outline-offset:4px}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none;padding:0}
+svg{width:1.22em;height:1.22em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3,p,figure{margin:0}
+h2{font-size:clamp(32px,3vw,43px);letter-spacing:-.045em;line-height:1.16;font-weight:780}
+p{color:var(--slate)}
+.wrap{width:min(1200px,89%);margin:auto}
+header{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);z-index:8;border-bottom:1px solid #e8eaf5}
+nav,.brand,.links,.btn,.actions,.row,.bar,.controls,.tabs,.foot,.zoom,.tools,.selector,.ic{display:flex;align-items:center}
+nav{height:74px;gap:42px;font-weight:700;font-size:14px}
+.brand{gap:10px;font-size:23px;letter-spacing:-1px;font-weight:800;margin-right:auto}
+.brand img{width:36px;height:auto}
+.links{gap:34px;height:100%;color:var(--slate)}
+.links a{display:grid;align-items:center;height:100%;position:relative}
+.links a[aria-current],.links a:hover{color:var(--indigo)}
+.links a[aria-current]:after{content:'';height:3px;background:var(--indigo);position:absolute;bottom:0;inset-inline:0;border-radius:5px}
+.btn{justify-content:center;gap:9px;padding:12px 21px;border-radius:11px;font-size:15px;font-weight:730;border:1px solid #cfd4ec;background:white;line-height:1.55;transition:background .15s,border-color .15s}
+.btn:hover,.ic:hover{border-color:#8d85ed;background:#f1f0ff;color:#39339d}
+.btn.primary{background:var(--indigo);color:white;border-color:var(--indigo);box-shadow:0 5px 14px #4334be20}
+.btn.primary:hover{background:#3f33b4}
+.repo{padding:8px 15px;border-radius:10px;font-size:14px}
+.repo svg:first-child{fill:currentColor;stroke:none;width:19px;height:19px}
+#overview{background:radial-gradient(ellipse 55% 86% at 77% 52%,#ddddff 0%,#f1f2ff 63%,transparent 100%),linear-gradient(117deg,#fbfcff,#f0f4ff);border-bottom:1px solid #e9eafd}
+.hero{display:grid;grid-template-columns: .89fr 1.11fr;align-items:center;gap:5%;padding-block:clamp(60px,6.1vw,98px)}
+h1{line-height:1.25;font-size:clamp(24px,2.04vw,30px);font-weight:650;letter-spacing:-.033em;text-wrap:balance}
+.term{white-space:nowrap}.word{display:block;font-size:clamp(62px,6vw,88px);line-height:1.05;font-weight:800;letter-spacing:-.064em;margin-bottom:19px;color:#473fb9}
+.byline{display:flex;flex-wrap:wrap;gap:5px 15px;margin:29px 0 12px;font-size:clamp(14px,1.08vw,16px);font-weight:730;line-height:1.55}
+sup{font-size:.68em;color:var(--indigo);font-weight:750}
+.aff{font-size:14px;line-height:1.85}
+.aff sup{display:inline-block;width:13px}
+.actions{gap:12px;margin-top:31px;flex-wrap:wrap}
+.demo{background:white;border-radius:22px;padding:9px;box-shadow:0 16px 45px #2e32761c,0 2px 7px #22296909;min-width:0}
+.stage{position:relative;border-radius:15px;background:#263455;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:16/9;cursor:crosshair;touch-action:pan-y}
+canvas:focus-visible{outline-offset:-4px}
+.bar{position:absolute;top:15px;left:15px;right:15px;justify-content:space-between;pointer-events:none;color:white;font-size:13px;font-weight:650}
+.bar span,.bar button{background:#111932aa;border:1px solid #ffffff50;border-radius:9px;backdrop-filter:blur(8px)}
+.bar span{padding:5px 11px}
+.bar button{width:34px;height:34px;display:grid;place-items:center;pointer-events:auto}
+.bar button:hover{background:#4040af}
+.sceneinfo{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;padding:32px 18px 13px;background:linear-gradient(transparent,#080e22cc);color:white;font-size:13px;pointer-events:none;font-weight:660;font-variant-numeric:tabular-nums}
+.sceneinfo span{display:flex;align-items:center;gap:6px}
+.controls{padding:11px 7px 3px;justify-content:space-between;gap:8px}
+.selector{gap:4px}
+.selector button{font-size:13px;font-weight:750;border-radius:8px;padding:8px 13px;color:var(--slate)}
+.selector button[aria-pressed=true],.selector button:hover{background:#eeecff;color:var(--indigo)}
+.zoom{font-size:13px;font-weight:750;gap:10px;color:#4238ad}
+.zoom input{cursor:pointer;accent-color:var(--indigo);width:clamp(70px,8vw,124px);margin:0}
+output{min-width:29px;font-variant-numeric:tabular-nums}
+.hint{margin:14px 0 0;text-align:center;font-size:13px;color:var(--slate)}
+section:not(#overview){padding:72px 0}
+.row{justify-content:space-between;gap:24px;flex-wrap:wrap}
+.lead{max-width:76ch;font-size:18px;line-height:1.8;margin:19px 0 28px}
+.tabs{gap:4px;background:#eff1fb;padding:5px;border-radius:12px;font-size:14px;font-weight:720;max-width:100%}
+.tabs button{padding:8px 16px;border-radius:8px;color:var(--slate)}
+.tabs button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #3637931a;color:var(--indigo)}
+.tabs button:hover{color:var(--indigo)}
+.diagram{width:100%;display:grid;place-items:center;border:1px solid var(--line);border-radius:18px;padding:clamp(10px,2vw,27px);position:relative;cursor:zoom-in;background:white}
+.diagram img{display:block;max-width:100%;height:auto;width:auto;max-height:610px}
+.ic{height:38px;width:38px;border-radius:10px;border:1px solid var(--line);background:white;justify-content:center}
+.diagram .ic{position:absolute;bottom:9px;right:9px}
+#explain{margin:18px auto 0;max-width:83ch;font-size:16px;line-height:1.8}
+#results{background:var(--wash)}
+.note{margin:12px 0 26px;font-size:14px}
+.resultline{margin-top:22px;font-size:18px;max-width:78ch}
+.data{overflow:auto;border-radius:15px;background:white;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:14px 24px;border-bottom:1px solid #e9ecf7;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead{color:var(--slate);font-size:14px}
+th button{font-weight:750}
+th button:hover,th[aria-sort]{color:var(--indigo)}
+tbody tr:last-child>*{border-bottom:0}
+tr.ours{color:#4136b2;background:#eae8ff;font-weight:800}
+tbody tr:hover{background:#f2f5fe}
+.more{display:block;margin:19px auto 0;color:var(--indigo);font-weight:740;font-size:14px;padding:5px}
+pre{background:#f6f7fd;border-radius:14px;padding:24px;font:14px/1.9 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#303965;margin:25px 0 0;user-select:all}
+.foot{border-top:1px solid var(--line);justify-content:space-between;color:var(--slate);font-size:14px;padding-block:26px}
+.foot a{font-weight:730;color:var(--indigo)}
+dialog{position:fixed;border:0;border-radius:16px;padding:15px;width:96vw;max-width:96vw;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#10152cbe}
+.tools{justify-content:flex-end;gap:10px;margin-bottom:10px}
+.tools strong{margin-right:auto}
+#pan{overflow:auto;max-height:78vh;overscroll-behavior:contain}
+#pan img{display:block;height:auto;width:100%;margin:auto}
+@media(max-width:1080px){.wrap{width:92%}.hero{gap:3%}.byline{max-width:310px;gap:6px 18px}.selector button{padding:7px 9px}.aff{font-size:13px}}
+@media(max-width:880px){.hero{grid-template-columns:1fr;gap:38px;padding:46px 0}.hero>*{width:100%}.wrap{width:min(90%,720px)}.byline{max-width:none}.links{gap:20px}nav{gap:22px}.hero article{text-align:center}.byline,.actions{justify-content:center}h1{max-width:620px;margin:auto}.zoom input{width:115px}.lead{font-size:16px}section:not(#overview){padding:50px 0}.tabs{font-size:13px}.tabs button{padding:8px 12px}th,td{padding:12px 14px}}
+@media(max-width:650px){nav{height:62px}.brand{font-size:20px}.brand img{width:31px}.links{display:none}.wrap{width:91%}.repo{font-size:13px;padding:6px 11px}.hero{padding:34px 0;gap:27px}h1{font-size:clamp(17.5px,5.37vw,22px);line-height:1.3}.word{font-size:55px;margin-bottom:13px}.byline{font-size:14px;display:grid;grid-template-columns:auto auto;gap:3px 20px;margin:19px auto 9px}.aff{font-size:12px}.actions{margin-top:21px}.actions .btn{font-size:14px;padding:10px 15px}.demo{padding:5px;border-radius:16px}.stage{border-radius:12px}.bar{inset:8px 8px auto;font-size:11px}.bar span{padding:4px 7px}.bar button{width:28px;height:28px}.sceneinfo{font-size:11px;padding:16px 11px 8px}.controls{gap:2px;padding:6px 2px 1px}.zoom{gap:4px;font-size:12px}.zoom input{width:clamp(57px,18vw,110px)}.selector{gap:0}.selector button{font-size:12px;padding:7px 8px}.hint{font-size:12px;margin-top:11px}.row{gap:16px}.tabs{width:100%;justify-content:space-between;font-size:12px;padding:4px;gap:0}.tabs button{padding:8px 4px;flex:1 1 auto;white-space:nowrap}.diagram .ic{transform:scale(.78);right:0;bottom:0}.lead,#explain,.resultline{font-size:15px}.note{font-size:13px}pre{padding:16px;font-size:12px}.foot{font-size:12px}table{font-size:13px}td,th{padding:11px 10px}.tools strong{font-size:13px}}
+@media(max-width:360px){.selector button{padding-inline:6px}.zoom svg{display:none}.tabs{font-size:11px}.actions .btn{padding-inline:11px}.aff{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main">
+<a href="#overview" class="brand"><img src="iris.svg" alt="StareDet iris">StareDet</a>
+<div class="links"><a href="#overview" aria-current="location">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#citation">Citation</a></div>
+<a class="btn repo" href="https://github.com/MingJ-Zhang/StareDet" aria-label="GitHub repository for the project page"><svg viewBox="0 0 24 24"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.79-.25.79-.55v-2.15c-3.2.69-3.88-1.35-3.88-1.35-.52-1.32-1.28-1.67-1.28-1.67-1.05-.71.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.95.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05a4.5 4.5 0 0 1 1.18 3.1c0 4.41-2.69 5.38-5.25 5.67.42.36.78 1.05.78 2.13v3.15c0 .3.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"/></svg> GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+</nav></header>
+<main>
+<section id="overview">
+<div class="hero wrap">
+<article>
+<h1><span class="word">StareDet</span>A Foveated <span class="term">Mixture-of-Experts</span> <span class="term">Architecture for Anti-UAV</span> Detection of Tiny Targets</h1>
+<div class="byline"><span>Mingjie Zhang<sup>1</sup></span><span>Xiangyin Zhang<sup>1</sup></span><span>Kai Chen<sup>1</sup></span><span>Yongxu Zhou<sup>1,2</sup></span></div>
+<p class="aff"><sup>1</sup>Beijing University of Technology<br><sup>2</sup>North China Institute of Aerospace Engineering</p>
+<div class="actions"><a class="btn primary" href="#method">Explore method <svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+<a class="btn" href="#citation"><svg viewBox="0 0 24 24"><path d="M4 5h6v8a6 6 0 0 1-6 6v-3c2 0 3-1 3-4H4zm10 0h6v8a6 6 0 0 1-6 6v-3c2 0 3-1 3-4h-3z"/></svg>Cite paper</a></div>
+</article>
+<figure><div class="demo">
+<div class="stage">
+<canvas tabindex="0" id="lens" width="1920" height="1080" aria-label="Magnified UAV. Select an image location or use the arrow keys. Press Home to reset.">Inspect the annotated UAV in three benchmark frames.</canvas>
+<div class="bar"><span id="source" aria-live="polite">DUT Anti-UAV</span><button id="reset" title="Center on the annotated UAV" aria-label="Center on the annotated UAV"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button></div>
+<div class="sceneinfo"><span id="size"></span><span>Ground truth</span></div>
+</div>
+<div class="controls">
+<div class="selector" role="group" aria-label="Scene"><button aria-pressed="true">Dusk</button><button aria-pressed="false">Rain</button><button aria-pressed="false">Swarm</button></div>
+<label class="zoom"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 10.5h7m-3.5-3.5v7"/></svg><input type="range" aria-label="Magnification" id="mag" min="2" max="14" value="9"><output for="mag" id="factor">9×</output></label>
+</div></div><figcaption class="hint">Select a scene and tap anywhere to inspect it.</figcaption></figure>
+</div>
+</section>
+<section id="method" class="wrap">
+<div class="row"><h2>How StareDet works</h2>
+<div class="tabs" id="modules" role="group" aria-label="Method figure"><button aria-pressed="true">Architecture</button><button aria-pressed="false">Fovea-MoE</button><button aria-pressed="false">Sieve-Rank</button></div></div>
+<p class="lead">A distant drone can occupy just a few pixels. StareDet uses local contrast to guide expert selection, then scores each candidate box by both its classification confidence and its localization quality.</p>
+<figure><button class="diagram" id="expand" aria-label="Enlarge the selected method diagram"><img id="diagram" src="images/architecture.png" alt="StareDet backbone, multi-scale feature alignment and detection head"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></span></button><figcaption aria-live="polite" id="explain"></figcaption></figure></section>
+<section id="results"><div class="wrap">
+<div class="row"><h2>Benchmark results</h2><div class="tabs" id="datasets" role="group" aria-label="Dataset"><button aria-pressed="false">DUT Anti-UAV</button><button aria-pressed="false">DUT-DVE</button><button aria-pressed="true">UAVSwarmV2</button></div></div>
+<p class="resultline" aria-live="polite" id="summary"></p>
+<p class="note">Provisional figures from the working manuscript, pending verification. All AP values are percentages at 768 × 1344 input resolution.</p>
+<div class="data" tabindex="0" role="region" aria-label="Detector comparison, scroll horizontally on small screens">
+<table><thead><tr><th scope="col">Detector</th><th scope="col"><button>AP<sub>50:95</sub></button></th><th scope="col"><button>AP<sub>50</sub></button></th><th scope="col"><button>AP<sub>75</sub></button></th><th scope="col"><button>AP<sub>S</sub></button></th></tr></thead><tbody id="values"></tbody></table></div>
+<button id="all" class="more" aria-expanded="false" aria-controls="values">Show all 17 detectors</button>
+</div></section>
+<section id="citation" class="wrap"><div class="row"><h2>Citation</h2><button id="copy" class="btn" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="14" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"/></svg><span>Copy BibTeX</span></button></div>
+<pre id="bib">@unpublished{zhang_staredet,
+  title  = {{StareDet}: A Foveated Mixture-of-Experts Architecture for {Anti-UAV} Detection of Tiny Targets},
+  author = {Zhang, Mingjie and Zhang, Xiangyin and Chen, Kai and Zhou, Yongxu},
+  note   = {Unpublished manuscript}
+}</pre></section>
+</main>
+<footer class="wrap foot"><span>StareDet research project</span><a href="#overview">Back to top ↑</a></footer>
+<dialog id="viewer" aria-labelledby="diagramTitle"><div class="tools"><strong id="diagramTitle"></strong><button class="ic" id="less" aria-label="Zoom out">−</button><button class="ic" id="plus" aria-label="Zoom in">+</button><button class="ic" id="close" aria-label="Close">×</button></div><div id="pan" tabindex="0"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const scenes=[{"label": "Dusk", "dataset": "DUT Anti-UAV", "src": "images/dusk.jpg", "x": 0.21354166666666666, "y": 0.7069444444444445, "width": 46, "height": 19, "file": "01778"}, {"label": "Rain", "dataset": "DUT-DVE", "src": "images/rain.jpg", "x": 0.566927, "y": 0.569907, "width": 47, "height": 19, "file": "00475"}, {"label": "Swarm", "dataset": "UAVSwarmV2", "src": "images/swarm.jpg", "x": 0.466927, "y": 0.558333, "width": 41, "height": 30, "file": "UAVSwarm-91-000109"}], data=[[["YOLOv5n", "70.84", "96.49", "82.95", "63.95"], ["YOLOv8n", "72.94", "96.64", "83.65", "63.97"], ["YOLO11n", "73.69", "97.29", "84.45", "65.15"], ["YOLOv13n", "73.00", "97.30", "83.90", "63.81"], ["YOLO26n", "70.97", "97.25", "80.88", "60.35"], ["RTMDet", "75.80", "97.82", "87.09", "66.25"], ["RT-DETR", "72.29", "97.02", "82.68", "62.91"], ["D-FINE", "72.44", "95.00", "83.35", "66.74"], ["DEIMv2-N", "76.18", "97.92", "87.38", "66.06"], ["Mr. DETR++ (R50)", "65.79", "94.61", "74.60", "55.17"], ["UAV-DETR", "70.73", "94.88", "80.22", "65.72"], ["RemDet-Tiny", "71.53", "96.26", "84.01", "63.29"], ["DQEF-Net", "72.64", "95.93", "84.35", "65.53"], ["MPA-Net", "67.80", "95.86", "77.39", "56.39"], ["CDPMF-Net", "71.42", "96.49", "82.87", "64.50"], ["YOLO-Master", "73.46", "96.94", "84.53", "63.82"], ["StareDet", "76.82", "98.06", "88.06", "68.14"]], [["YOLOv5n", "58.11", "88.63", "66.69", "47.87"], ["YOLOv8n", "61.04", "91.19", "67.51", "48.14"], ["YOLO11n", "61.57", "92.22", "68.27", "48.90"], ["YOLOv13n", "61.65", "91.40", "68.11", "49.81"], ["YOLO26n", "60.11", "91.47", "66.44", "46.54"], ["RTMDet", "60.27", "90.88", "66.46", "46.54"], ["RT-DETR", "59.20", "88.93", "66.07", "47.10"], ["D-FINE", "55.84", "85.04", "60.68", "45.84"], ["DEIMv2-N", "63.80", "92.63", "71.25", "51.40"], ["Mr. DETR++ (R50)", "53.82", "88.13", "57.17", "42.23"], ["UAV-DETR", "54.64", "85.60", "60.01", "47.29"], ["RemDet-Tiny", "58.78", "90.32", "67.21", "48.80"], ["DQEF-Net", "59.55", "90.86", "66.28", "49.60"], ["MPA-Net", "57.58", "88.80", "64.02", "45.01"], ["CDPMF-Net", "60.07", "91.16", "67.05", "51.73"], ["YOLO-Master", "60.81", "90.10", "67.46", "48.90"], ["StareDet", "64.91", "93.02", "72.66", "53.34"]], [["YOLOv5n", "43.84", "91.93", "34.77", "44.60"], ["YOLOv8n", "43.03", "89.75", "34.22", "42.57"], ["YOLO11n", "43.92", "91.14", "35.40", "44.23"], ["YOLOv13n", "45.40", "93.60", "36.58", "46.09"], ["YOLO26n", "42.63", "90.74", "32.92", "43.10"], ["RTMDet", "42.58", "90.73", "31.84", "40.51"], ["RT-DETR", "36.30", "83.85", "23.41", "35.20"], ["D-FINE", "34.29", "76.60", "26.06", "32.35"], ["DEIMv2-N", "37.53", "84.25", "26.94", "35.55"], ["Mr. DETR++ (R50)", "41.83", "89.24", "32.96", "42.23"], ["UAV-DETR", "43.13", "90.72", "33.26", "42.35"], ["RemDet-Tiny", "40.77", "87.72", "30.99", "40.83"], ["DQEF-Net", "40.60", "86.84", "29.63", "41.85"], ["MPA-Net", "40.65", "87.98", "29.42", "39.07"], ["CDPMF-Net", "42.45", "87.97", "33.99", "43.46"], ["YOLO-Master", "42.31", "88.65", "33.47", "42.94"], ["StareDet", "47.06", "93.21", "40.15", "47.73"]]];
+const canvas=$('lens'),ctx=canvas.getContext('2d'),W=1920,H=1080;
+let index=0,x,y;
+const photos=scenes.map(s=>{const img=new Image();img.onload=()=>{if(s===scenes[index])paint()};img.src=s.src;return img});
+function paint(){
+ const pic=photos[index],s=scenes[index],z=Number($('mag').value);
+ if(!pic.naturalWidth)return;
+ ctx.drawImage(pic,0,0,W,H);
+ const cx=x<W*.5?W*.735:W*.245,cy=H*.355,r=H*.226;
+ ctx.lineWidth=5;ctx.strokeStyle='white';ctx.shadowColor='#15114180';ctx.shadowBlur=14;
+ ctx.strokeRect(s.x*W-s.width/2-9,s.y*H-s.height/2-10,s.width+18,s.height+20);
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(cx,cy);ctx.strokeStyle='#ffffffd9';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle='#6753e8';ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#273257';ctx.fill();
+ ctx.save();ctx.clip();ctx.shadowBlur=0;ctx.drawImage(pic,cx-z*x,cy-z*y,W*z,H*z);ctx.restore();
+ ctx.strokeStyle='white';ctx.lineWidth=7;ctx.stroke();ctx.shadowBlur=0;
+ $('factor').textContent=z+'×'
+}
+function select(group,i){[...$(group).children].forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)))}
+function reset(){
+ const s=scenes[index];x=s.x*W;y=s.y*H;
+ $('source').textContent=s.dataset;$('size').textContent='UAV box  ·  '+s.width+' × '+s.height+' px';paint()
+}
+const choices=document.querySelectorAll('.selector button');
+choices.forEach((btn,i)=>btn.onclick=()=>{index=i;choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));reset()});
+$('reset').onclick=reset;$('mag').oninput=paint;
+function point(e){const b=canvas.getBoundingClientRect();x=(e.clientX-b.left)*W/b.width;y=(e.clientY-b.top)*H/b.height;paint()}
+canvas.onpointerdown=point;canvas.onpointermove=e=>{if(e.buttons===1)point(e)};
+canvas.onkeydown=e=>{if(e.key==='Home'){e.preventDefault();reset();return}
+ const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
+ if(m){e.preventDefault();const step=e.shiftKey?30:4;x=Math.max(0,Math.min(W,x+step*m[0]));y=Math.max(0,Math.min(H,y+step*m[1]));paint()}};
+reset();
+const diagrams=[
+ ['images/architecture.png','Architecture','The backbone preserves a high-resolution feature map. Two alignment steps bring detail back into the feature pyramid before the head ranks detections at four scales.'],
+ ['images/fovea.png','Fovea-MoE','Local contrast adjusts the routing weights before the two highest-ranked experts are selected. A shared spatial branch processes every frame. Its four training branches fold into a single 5 × 5 kernel for inference.'],
+ ['images/sieve.png','Sieve-Rank','The distributions of the four box edges provide a localization quality estimate q. Multiplying it by the classification probability p gives a joint score that favors tightly localized boxes.']
+];
+function showDiagram(i){select('modules',i);const [src,name,txt]=diagrams[i];$('diagram').src=src;$('diagram').alt=name+' — '+txt;$('explain').textContent=txt;$('diagramTitle').textContent=name}
+;[...$('modules').children].forEach((b,i)=>b.onclick=()=>showDiagram(i));showDiagram(0);
+let scale=1;
+function zoom(k){const el=$('pan'),im=el.firstChild,prior=scale;scale=Math.max(1,Math.min(5,scale+k));im.style.width=scale*100+'%';el.scrollLeft=(el.scrollLeft+el.clientWidth/2)*scale/prior-el.clientWidth/2;el.scrollTop=(el.scrollTop+el.clientHeight/2)*scale/prior-el.clientHeight/2;$('less').disabled=scale===1;$('plus').disabled=scale===5}
+$('expand').onclick=()=>{const copy=$('diagram').cloneNode();copy.removeAttribute('id');$('pan').replaceChildren(copy);$('viewer').showModal();scale=1;zoom(0);$('pan').scrollTo(0,0)};
+$('plus').onclick=()=>zoom(1);$('less').onclick=()=>zoom(-1);$('close').onclick=()=>$('viewer').close();
+$('viewer').onclick=e=>{if(e.target===$('viewer'))$('viewer').close()};
+const messages=[
+'On DUT Anti-UAV, StareDet scores 76.82 AP, 0.64 percentage points above DEIMv2-N.',
+'On DUT-DVE, StareDet scores 64.91 AP, 1.11 percentage points above DEIMv2-N.',
+'On UAVSwarmV2 (Val/Test), StareDet leads YOLOv13n by 3.57 percentage points at IoU 0.75, while trailing by 0.39 points at IoU 0.50.'
+];
+let d=2,sort=1,desc=true,full=false;
+const heads=[...document.querySelectorAll('th button')];
+function render(){
+ select('datasets',d);$('summary').textContent=messages[d];
+ heads.forEach((b,i)=>{b.parentNode.removeAttribute('aria-sort');b.querySelector('span')?.remove();const a=document.createElement('span');a.textContent=i+1===sort?(desc?' ↓':' ↑'):' ↕';b.append(a);if(i+1===sort)b.parentNode.setAttribute('aria-sort',desc?'descending':'ascending')});
+ const rows=[...data[d]].sort((a,b)=>(b[sort]-a[sort])*(desc?1:-1));$('values').replaceChildren();
+ for(const r of rows.slice(0,full?17:5)){
+ const tr=document.createElement('tr');if(r[0]==='StareDet')tr.className='ours';
+ r.forEach((value,j)=>{const cell=document.createElement(j?'td':'th');if(!j)cell.scope='row';cell.textContent=value;tr.append(cell)});$('values').append(tr)}
+ $('all').textContent=full?'Show fewer detectors':'Show all 17 detectors';$('all').setAttribute('aria-expanded',String(full))
+}
+heads.forEach((b,i)=>b.onclick=()=>{desc=sort===i+1?!desc:true;sort=i+1;full=true;render()});
+[...$('datasets').children].forEach((b,i)=>b.onclick=()=>{d=i;sort=1;desc=true;render()});
+$('all').onclick=()=>{full=!full;if(!full){sort=1;desc=true;$('results').scrollIntoView()}render()};render();
+$('copy').onclick=async()=>{const label=$('copy').querySelector('span');try{const op=navigator.clipboard.writeText($('bib').textContent);label.textContent='Copying…';await op;label.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('bib'));getSelection().removeAllRanges();getSelection().addRange(r);label.textContent=document.execCommand('copy')?'Copied':'Select and copy'}setTimeout(()=>label.textContent='Copy BibTeX',2200)};
+const links=[...document.querySelectorAll('.links a')];
+function syncNav(){let current=links[0];for(const link of links){if($(link.hash.slice(1)).getBoundingClientRect().top<=150)current=link;link.removeAttribute('aria-current')}if(window.innerHeight+scrollY>=document.documentElement.scrollHeight-4)current=links.at(-1);current.setAttribute('aria-current','location')}
+addEventListener('scroll',syncNav,{passive:true});syncNav()
+</script>
+</body></html>
