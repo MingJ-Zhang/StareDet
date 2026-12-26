@@ -11,14 +11,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for site in https://www.mingjiezhang.cn/StareDet/ https://mingj-zhang.github.io/StareDet/; do
-            echo "Checking $site"
-            if curl -fsSL --max-time 18 --max-redirs 4 -w '%{url_effective} %{response_code}\n' "$site" -o index.html && grep -q 'id="lens"' index.html && grep -q 'StareDet' index.html; then
-              for asset in iris.svg manrope.woff2 images/{dusk,rain,swarm}.jpg images/{architecture,fovea,sieve}.png; do
-                curl -fsSL --max-time 12 --max-redirs 4 -w '%{url_effective} %{response_code} %{size_download}\n' "$site$asset" -o asset
-                test -s asset
-              done
-              exit 0
-            fi
+          site=https://staredet.mingjiezhang.cn/
+          check() {
+            curl -fsS --retry 2 --max-time 18 -w '%{url_effective} %{response_code} %{size_download}\n' "$site$1" -o "$2"
+            test -s "$2"
+          }
+          check '' index.html
+          grep -q 'id="lens"' index.html
+          grep -q 'StareDet' index.html
+          for asset in iris.svg manrope.woff2 images/{dusk,rain,swarm}.jpg images/{architecture,fovea,sieve}.png; do
+            check "$asset" asset
+            if grep -aiq '<!doctype html' asset; then exit 1; fi
           done
-          exit 1
