@@ -50,4 +50,4 @@ Open index.html locally or serve the root directory with any static file server.
 
 The interactive viewer magnifies ground-truth annotations from DUT Anti-UAV, DUT-DVE and UAVSwarmV2. The architecture diagrams are from the authors' manuscript. Benchmark values are provisional and subject to verification. The sample frames remain subject to their respective dataset terms.
 
-Manrope is distributed under the [SIL Open Font License](OFL.txt).
+The page is set in Manrope body text and Newsreader display type, both self-hosted and distributed under the [SIL Open Font License](OFL.txt) (Newsreader license: [OFL-Newsreader.txt](OFL-Newsreader.txt)).

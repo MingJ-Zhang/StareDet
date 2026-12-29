@@ -19,7 +19,7 @@ jobs:
           check '' index.html
           grep -q 'id="lens"' index.html
           grep -q 'StareDet' index.html
-          for asset in iris.svg manrope.woff2 images/{dusk,rain,swarm}.jpg images/{architecture,fovea,sieve}.png; do
+          for asset in iris.svg manrope.woff2 newsreader.woff2 images/{dusk,rain,swarm}.jpg images/{architecture,fovea,sieve}.png; do
             check "$asset" asset
             if grep -aiq '<!doctype html' asset; then exit 1; fi
           done
